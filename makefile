@@ -47,6 +47,12 @@ LIBS := \
 	-lXi \
 	-lSDL2
 
+ifeq ($(wildcard $(THIRDPARTY)/stb/stb_image.h),)
+ifeq ($(filter clean,$(MAKECMDGOALS)),)
+$(error $(THIRDPARTY)/stb is empty: run 'git submodule update --init' (or pass THIRDPARTY=<dir with stb/>))
+endif
+endif
+
 # ============================================================================
 # Sources
 # ============================================================================
