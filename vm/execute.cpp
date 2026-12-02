@@ -8,12 +8,13 @@
 
 namespace vm {
     void run_vm(vm::VirtualMachine& vm) {
-        constexpr size_t STACK_SIZE = 1024;
+        constexpr size_t STACK_SIZE = 1 << 20;
+        constexpr size_t STATIC_MEMORY_SIZE = 1 << 16;
 
         Instruction* code = vm.code;
         Instruction* ip = code + vm.main_start;
 
-        Value* static_memory = new vm::Value[256];
+        Value* static_memory = new vm::Value[STATIC_MEMORY_SIZE]();
         Value* const_memory = vm.const_memory;
         
         Value* stack = new Value[STACK_SIZE];
@@ -109,6 +110,56 @@ namespace vm {
 			ADVANCE();
 		}
 		
+		// dp + dest <- ap + src, size bytes
+		OP_COPY: {
+			uint16_t dest = FETCH(uint16_t);
+			uint16_t src = FETCH(uint16_t);
+			uint16_t size = FETCH(uint16_t);
+			std::memmove(dp + dest, ap + src, size);
+			ADVANCE();
+		}
+
+		// dp + dest <- ap + src, converting between primitive types (BinType)
+		OP_CONVERT: {
+			uint16_t dest = FETCH(uint16_t);
+			uint16_t src = FETCH(uint16_t);
+			BinType from = static_cast<BinType>(FETCH(uint8_t));
+			BinType to = static_cast<BinType>(FETCH(uint8_t));
+
+			Value* s = ap + src;
+			Value* d = dp + dest;
+
+			auto convert = [&](auto value) {
+				switch (to) {
+					case BinType::INT8:   STACK_REF(int8_t, d)   = static_cast<int8_t>(value); break;
+					case BinType::UINT8:  STACK_REF(uint8_t, d)  = static_cast<uint8_t>(value); break;
+					case BinType::INT16:  STACK_REF(int16_t, d)  = static_cast<int16_t>(value); break;
+					case BinType::UINT16: STACK_REF(uint16_t, d) = static_cast<uint16_t>(value); break;
+					case BinType::INT32:  STACK_REF(int32_t, d)  = static_cast<int32_t>(value); break;
+					case BinType::UINT32: STACK_REF(uint32_t, d) = static_cast<uint32_t>(value); break;
+					case BinType::INT64:  STACK_REF(int64_t, d)  = static_cast<int64_t>(value); break;
+					case BinType::UINT64: STACK_REF(uint64_t, d) = static_cast<uint64_t>(value); break;
+					case BinType::FLOAT:  STACK_REF(float, d)    = static_cast<float>(value); break;
+					case BinType::DOUBLE: STACK_REF(double, d)   = static_cast<double>(value); break;
+				}
+			};
+
+			switch (from) {
+				case BinType::INT8:   convert(STACK_REF(int8_t, s)); break;
+				case BinType::UINT8:  convert(STACK_REF(uint8_t, s)); break;
+				case BinType::INT16:  convert(STACK_REF(int16_t, s)); break;
+				case BinType::UINT16: convert(STACK_REF(uint16_t, s)); break;
+				case BinType::INT32:  convert(STACK_REF(int32_t, s)); break;
+				case BinType::UINT32: convert(STACK_REF(uint32_t, s)); break;
+				case BinType::INT64:  convert(STACK_REF(int64_t, s)); break;
+				case BinType::UINT64: convert(STACK_REF(uint64_t, s)); break;
+				case BinType::FLOAT:  convert(STACK_REF(float, s)); break;
+				case BinType::DOUBLE: convert(STACK_REF(double, s)); break;
+			}
+
+			ADVANCE();
+		}
+
 		OP_SET_DP_TO_FP:  do {
 			dp = fp;
 			//std::cout << "dp: " << dp << std::endl;
@@ -143,28 +194,26 @@ namespace vm {
 		} while (0);
 
 		
-		OP_SET_DP_TO_D_PTR: do {
-			dp = *STACK_REF(vm::Value**, dp + FETCH(uint16_t));
-			ADVANCE();
-		} while(0);
-		
-		OP_SET_DP_TO_A_PTR: do {
-			dp = *STACK_REF(vm::Value**, ap + FETCH(uint16_t));
-			ADVANCE();
-		} while(0);
+		// xP <- object pointer stored in the Shared<T> slot at yP + offset
+		#define SET_PTR_TO_PTR(m_dst, m_src)										\
+			do {																\
+				m_dst = STACK_REF(vm::Value*, m_src + FETCH(uint16_t));			\
+				ADVANCE();														\
+			} while(0)
 
-		OP_SET_DP_TO_B_PTR: ERROR();
-		
-		OP_SET_AP_TO_D_PTR: ERROR();
-		OP_SET_AP_TO_A_PTR: do {
-			ap = *STACK_REF(vm::Value**, ap + FETCH(uint16_t));
-			ADVANCE();
-		} while(0);
-		OP_SET_AP_TO_B_PTR: ERROR();
-		
-		OP_SET_BP_TO_D_PTR: ERROR();
-		OP_SET_BP_TO_A_PTR: ERROR();
-		OP_SET_BP_TO_B_PTR: ERROR();
+		OP_SET_DP_TO_D_PTR: SET_PTR_TO_PTR(dp, dp);
+		OP_SET_DP_TO_A_PTR: SET_PTR_TO_PTR(dp, ap);
+		OP_SET_DP_TO_B_PTR: SET_PTR_TO_PTR(dp, bp);
+
+		OP_SET_AP_TO_D_PTR: SET_PTR_TO_PTR(ap, dp);
+		OP_SET_AP_TO_A_PTR: SET_PTR_TO_PTR(ap, ap);
+		OP_SET_AP_TO_B_PTR: SET_PTR_TO_PTR(ap, bp);
+
+		OP_SET_BP_TO_D_PTR: SET_PTR_TO_PTR(bp, dp);
+		OP_SET_BP_TO_A_PTR: SET_PTR_TO_PTR(bp, ap);
+		OP_SET_BP_TO_B_PTR: SET_PTR_TO_PTR(bp, bp);
+
+		#undef SET_PTR_TO_PTR
 
 		OP_PTR_A: ERROR();
 		OP_PTR_B: ERROR();
@@ -290,7 +339,8 @@ namespace vm {
             const TYPE& operand_a = STACK_REF(TYPE, ap + operands.a_addr);      \
             const TYPE& operand_b = STACK_REF(TYPE, bp + operands.b_addr);      \
             if (operand_a OP operand_b) ip = code + operands.jump_addr;			\
-			/*std::cout << "jump at: " << operands.jump_addr << std::endl;*/	\
+			/* conditional jumps always reset the pointer registers */			\
+			dp = fp; ap = fp; bp = fp;											\
             } while (0);
 
         #define COMPARE_CONST_OP(TYPE, OP)                                      \
@@ -304,8 +354,9 @@ namespace vm {
             const TYPE& operand_a = STACK_REF(TYPE, ap + operands.a_addr);		\
             if (operand_a OP operands.b) {										\
 				ip = code + operands.jump_addr;									\
-				/*std::cout << "cjump at: " << (int)(ip - code) << std::endl;*/	\
 			}																	\
+			/* conditional jumps always reset the pointer registers */			\
+			dp = fp; ap = fp; bp = fp;											\
 		} while (0);
 
 
@@ -424,7 +475,7 @@ namespace vm {
 
 			Instruction* func_addr = code + FETCH(uint32_t);
 			Value* args = ap + FETCH(uint16_t);
-			Value* ret = ap + FETCH(uint16_t);
+			Value* ret = dp + FETCH(uint16_t);
 
             Instruction*& return_address = STACK_REF(Instruction*, sp);
             return_address = ip;
@@ -457,7 +508,8 @@ namespace vm {
         }
 
         OP_RET: {
-			// std::cout << "ret at: " << std::hex << size_t(ip - code) << std::endl;
+			// drop the callee's locals; the frame header sits right below fp
+			sp = fp;
 
 			sp -= sizeof(Value*);
 			//Value*& args = STACK_REF(Value*, sp);
@@ -484,13 +536,22 @@ namespace vm {
 			ADVANCE();
         }
 
+        // *ret <- ap + src, size bytes; ret is the pointer CALL stored right below fp
+        OP_STORE_RET: {
+			uint16_t src = FETCH(uint16_t);
+			uint16_t size = FETCH(uint16_t);
+			Value* ret = STACK_REF(Value*, fp - sizeof(Value*));
+			std::memmove(ret, ap + src, size);
+			ADVANCE();
+        }
+
         OP_CALL_NATIVE: {
 			// std::cout << "call native at: " << std::hex << size_t(ip - code) << std::endl;
             uint16_t class_id = FETCH(uint16_t);
             uint16_t method_id = FETCH(uint16_t);
-            void* obj = fp + FETCH(uint16_t);
-			Value* args = fp + FETCH(uint16_t);
-			Value* ret = fp + FETCH(uint16_t);
+            void* obj = bp + FETCH(uint16_t);
+			Value* args = ap + FETCH(uint16_t);
+			Value* ret = dp + FETCH(uint16_t);
             vm.db.classes[class_id].methods[method_id].value_call(args, obj, ret);
             ADVANCE();
         }
