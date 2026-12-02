@@ -13,8 +13,9 @@ fi
 
 ./build.sh
 mkdir -p ./examples/$PROJECT/build
-./build/cmp/aupl --gen-no-bc --gen-cpp -o ./examples/$PROJECT/build ./examples/$PROJECT
-./project.sh --pj=$PROJECT
+#./build/cmp/aupl --gen-no-bc --gen-cpp -o ./examples/$PROJECT/build ./examples/$PROJECT
+./build/cmp/aupl -o ./examples/$PROJECT/build ./examples/$PROJECT
+#./project.sh --pj=$PROJECT
 echo -e "compiling shaders..."
 
 find ./shaders -type f ! -name '*.spv' -print0 |

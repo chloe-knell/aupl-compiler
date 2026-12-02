@@ -218,7 +218,7 @@ int main(int argc, char** argv) {
 		}
 
 		// save to file
-		std::ofstream output_file(output_path, std::ios::binary | std::ios::trunc);
+		std::ofstream output_file(output_path + ".auplc", std::ios::binary | std::ios::trunc);
 
 		size_t code_size = bytecode_size;
 		size_t const_size = bpi.const_memory.size();
