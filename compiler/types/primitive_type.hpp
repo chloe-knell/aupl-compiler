@@ -21,6 +21,10 @@ public:
     static const TypePtr TYPE_FLOAT;
 
     static const TypePtr TYPE_BOOL;
+
+	// type both operands of an arithmetic / comparison operation are converted to
+	// (floating point wins, then the wider type, then unsigned); non-primitives: a
+	static TypePtr common_type(const TypePtr& a, const TypePtr& b);
     static const TypePtr TYPE_VOID;
 
 	const vm::BinType vm_bin_type;

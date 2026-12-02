@@ -122,6 +122,40 @@ std::string PrimitiveType::to_cpp_type_str() {
 	return cpp_types_synonymous.front();
 }
 
+TypePtr PrimitiveType::common_type(const TypePtr& a, const TypePtr& b) {
+	auto pa = std::dynamic_pointer_cast<PrimitiveType>(a);
+	auto pb = std::dynamic_pointer_cast<PrimitiveType>(b);
+
+	if (!pa || !pb) return a;
+
+	auto is_float = [](const PrimitiveType& t) {
+		return t.vm_bin_type == vm::BinType::FLOAT || t.vm_bin_type == vm::BinType::DOUBLE;
+	};
+	auto is_unsigned = [](const PrimitiveType& t) {
+		switch (t.vm_bin_type) {
+			case vm::BinType::UINT8:
+			case vm::BinType::UINT16:
+			case vm::BinType::UINT32:
+			case vm::BinType::UINT64:
+				return true;
+			default:
+				return false;
+		}
+	};
+
+	if (is_float(*pa) || is_float(*pb)) {
+		if (!is_float(*pb)) return a;
+		if (!is_float(*pa)) return b;
+		return pa->get_size() >= pb->get_size() ? a : b;
+	}
+
+	if (pa->get_size() != pb->get_size()) {
+		return pa->get_size() > pb->get_size() ? a : b;
+	}
+
+	return is_unsigned(*pb) && !is_unsigned(*pa) ? b : a;
+}
+
 } // namespace cmp
 
 static_assert(sizeof(int) == 4);

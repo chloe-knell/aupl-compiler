@@ -88,9 +88,8 @@ namespace vm {
 			uint16_t& string_pos = FETCH(uint16_t);
 			
 			const char* c = reinterpret_cast<char*>(&const_memory[string_pos]);
-            auplib::Shared<auplib::String>* shared_addr = reinterpret_cast<auplib::Shared<auplib::String>*>(dp + offset);
-			
-			*shared_addr = auplib::Shared<auplib::String>::make(c);
+			// String is a value type: construct it in place
+			new (dp + offset) auplib::String(c);
 			
 			ADVANCE();
         }
@@ -100,7 +99,7 @@ namespace vm {
 			uint16_t& size = FETCH(uint16_t);
 			
 			void* shared_addr = static_cast<void*>(ap + shared_pos);
-			vm::Value* mem = new vm::Value[size];
+			vm::Value* mem = new vm::Value[size](); // members start zeroed
 			
 			new (shared_addr) auplib::Shared<vm::Value>(mem);
 
@@ -116,6 +115,39 @@ namespace vm {
 			uint16_t src = FETCH(uint16_t);
 			uint16_t size = FETCH(uint16_t);
 			std::memmove(dp + dest, ap + src, size);
+			ADVANCE();
+		}
+
+		// dp + dest <- copy of the String at ap + src (Strings can not be copied bytewise)
+		OP_COPY_STRING: {
+			uint16_t dest = FETCH(uint16_t);
+			uint16_t src = FETCH(uint16_t);
+			new (dp + dest) auplib::String(STACK_REF(auplib::String, ap + src));
+			ADVANCE();
+		}
+
+		// dp + dest <- String of the primitive (BinType) at ap + src
+		OP_TO_STRING: {
+			uint16_t dest = FETCH(uint16_t);
+			uint16_t src = FETCH(uint16_t);
+			BinType type = static_cast<BinType>(FETCH(uint8_t));
+
+			Value* s = ap + src;
+			void* d = dp + dest;
+
+			switch (type) {
+				case BinType::INT8:   new (d) auplib::String(static_cast<int>(STACK_REF(int8_t, s))); break;
+				case BinType::UINT8:  new (d) auplib::String(static_cast<unsigned>(STACK_REF(uint8_t, s))); break;
+				case BinType::INT16:  new (d) auplib::String(STACK_REF(int16_t, s)); break;
+				case BinType::UINT16: new (d) auplib::String(STACK_REF(uint16_t, s)); break;
+				case BinType::INT32:  new (d) auplib::String(STACK_REF(int32_t, s)); break;
+				case BinType::UINT32: new (d) auplib::String(STACK_REF(uint32_t, s)); break;
+				case BinType::INT64:  new (d) auplib::String(STACK_REF(int64_t, s)); break;
+				case BinType::UINT64: new (d) auplib::String(STACK_REF(uint64_t, s)); break;
+				case BinType::FLOAT:  new (d) auplib::String(STACK_REF(float, s)); break;
+				case BinType::DOUBLE: new (d) auplib::String(STACK_REF(double, s)); break;
+			}
+
 			ADVANCE();
 		}
 

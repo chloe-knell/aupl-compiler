@@ -103,6 +103,7 @@ void Console::register_to_db(vm::ClassDB& db) {
 		REGISTER_STATIC_METHOD(id, Console, endwin, void (*)());
 		REGISTER_STATIC_METHOD(id, Console, clear, void (*)());
 		REGISTER_STATIC_METHOD(id, Console, move, void (*)(int64_t x, int64_t y));
+		REGISTER_STATIC_METHOD(id, Console, move, void (*)(vec2i v));
 		REGISTER_STATIC_METHOD(id, Console, printw, void (*)(String s));
 		REGISTER_STATIC_METHOD(id, Console, refresh, void (*)());
 		REGISTER_STATIC_METHOD(id, Console, get_char, int64_t (*)());

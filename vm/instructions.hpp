@@ -18,6 +18,8 @@
 	_(LOAD_STRING, s(1, 2, 2)) \
 	_(MAKE_SHARED_RAW, s(1, 2, 2)) \
 	_(COPY, s(1, 2, 2, 2)) \
+	_(COPY_STRING, s(1, 2, 2)) \
+	_(TO_STRING, s(1, 2, 2, 1)) \
 	_(CONVERT, s(1, 2, 2, 1, 1)) \
 	\
 	\

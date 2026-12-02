@@ -1,5 +1,6 @@
 #include "unary_op_expression.hpp"
 #include "type.hpp"
+#include "primitive_type.hpp"
 #include "text_color.hpp"
 
 namespace cmp {
@@ -17,6 +18,9 @@ std::vector<ExprPtr*> UnaryExpression::get_expressions() {
 }
 
 TypePtr UnaryExpression::get_type() const {
+    if (op == OPERATOR::NOT) {
+        return PrimitiveType::TYPE_BOOL;
+    }
     return expr->get_type();
 }
 
