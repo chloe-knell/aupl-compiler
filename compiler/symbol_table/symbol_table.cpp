@@ -72,10 +72,13 @@ SymbolTable::SymbolTable(vm::ClassDB &db) : class_db(db) {
 }
 
 void SymbolTable::generate_scope_structures() const {
+	// all classes share the VM's static memory, so lay their statics out one after another
+	size_t static_offset = 0;
 	for (auto [n, cls] : classes) {
 		if (cls->native_class_bind) continue;
-        cls->static_scope->generate_structure();
-    }
+		cls->static_scope->generate_structure(static_offset);
+		static_offset += cls->static_scope->size;
+	}
 
     for (auto [n, cls] : classes) {
 		if (cls->native_class_bind) continue;

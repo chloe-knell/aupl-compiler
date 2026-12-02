@@ -68,24 +68,7 @@ void cmp::CppCodeGenerator::generate_cpp_code(std::ofstream &hpp_file, std::ofst
 
 
 	append(hpp_includes, "#pragma once");
-	append(hpp_includes, "#include \"string.hpp\"");
-	append(hpp_includes, "#include \"shared.hpp\"");
-	append(hpp_includes, "#include \"console.hpp\"");
-	append(hpp_includes, "#include \"math.hpp\"");
-	append(hpp_includes, "#include \"file.hpp\"");
-	append(hpp_includes, "#include \"window.hpp\"");
-	append(hpp_includes, "#include \"color_rect.hpp\"");
-	append(hpp_includes, "#include \"color.hpp\"");
-	append(hpp_includes, "#include \"vec2.hpp\"");
-	append(hpp_includes, "#include \"renderer.hpp\"");
-	append(hpp_includes, "#include \"scene.hpp\"");
-	append(hpp_includes, "#include \"node.hpp\"");
-	append(hpp_includes, "#include \"time.hpp\"");
-	append(hpp_includes, "#include \"input.hpp\"");
-	append(hpp_includes, "#include \"curve_2d.hpp\"");
-	append(hpp_includes, "#include \"sprite_2d.hpp\"");
-	append(hpp_includes, "#include \"image_texture.hpp\"");
-	append(hpp_includes, "#include \"image.hpp\"");
+	append(hpp_includes, "#include \"auplib.hpp\"");
 
 	append(cpp_includes, "#include \"output.hpp\"");
 

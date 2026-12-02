@@ -17,6 +17,10 @@
 	\
 	_(LOAD_STRING, s(1, 2, 2)) \
 	_(MAKE_SHARED_RAW, s(1, 2, 2)) \
+	_(COPY, s(1, 2, 2, 2)) \
+	_(COPY_STRING, s(1, 2, 2)) \
+	_(TO_STRING, s(1, 2, 2, 1)) \
+	_(CONVERT, s(1, 2, 2, 1, 1)) \
 	\
 	\
 	\
@@ -143,30 +147,30 @@
     _(IF_NEQ_I32, s(1, 2, 2, 4)) \
     _(IF_LT_I32, s(1, 2, 2, 4)) \
     _(IF_ELT_I32, s(1, 2, 2, 4)) \
-    _(IF_EQ_CONST_I32, s(1, 2, 2, 4)) \
-    _(IF_NEQ_CONST_I32, s(1, 2, 2, 4)) \
-    _(IF_LT_CONST_I32, s(1, 2, 2, 4)) \
-    _(IF_ELT_CONST_I32, s(1, 2, 2, 4)) \
-    _(IF_GT_CONST_I32, s(1, 2, 2, 4)) \
-    _(IF_EGT_CONST_I32, s(1, 2, 2, 4)) \
+    _(IF_EQ_CONST_I32, s(1, 2, 4, 4)) \
+    _(IF_NEQ_CONST_I32, s(1, 2, 4, 4)) \
+    _(IF_LT_CONST_I32, s(1, 2, 4, 4)) \
+    _(IF_ELT_CONST_I32, s(1, 2, 4, 4)) \
+    _(IF_GT_CONST_I32, s(1, 2, 4, 4)) \
+    _(IF_EGT_CONST_I32, s(1, 2, 4, 4)) \
     \
     _(IF_EQ_I64, s(1, 2, 2, 4)) \
     _(IF_NEQ_I64, s(1, 2, 2, 4)) \
     _(IF_LT_I64, s(1, 2, 2, 4)) \
     _(IF_ELT_I64, s(1, 2, 2, 4)) \
-    _(IF_EQ_CONST_I64, s(1, 2, 2, 4)) \
-    _(IF_NEQ_CONST_I64, s(1, 2, 2, 4)) \
-    _(IF_LT_CONST_I64, s(1, 2, 2, 4)) \
-    _(IF_ELT_CONST_I64, s(1, 2, 2, 4)) \
-    _(IF_GT_CONST_I64, s(1, 2, 2, 4)) \
-    _(IF_EGT_CONST_I64, s(1, 2, 2, 4)) \
+    _(IF_EQ_CONST_I64, s(1, 2, 8, 4)) \
+    _(IF_NEQ_CONST_I64, s(1, 2, 8, 4)) \
+    _(IF_LT_CONST_I64, s(1, 2, 8, 4)) \
+    _(IF_ELT_CONST_I64, s(1, 2, 8, 4)) \
+    _(IF_GT_CONST_I64, s(1, 2, 8, 4)) \
+    _(IF_EGT_CONST_I64, s(1, 2, 8, 4)) \
     \
     _(IF_LT_U8, s(1, 2, 2, 4)) \
     _(IF_ELT_U8, s(1, 2, 2, 4)) \
-    _(IF_LT_CONST_U8, s(1, 2, 2, 4)) \
-    _(IF_ELT_CONST_U8, s(1, 2, 2, 4)) \
-    _(IF_GT_CONST_U8, s(1, 2, 2, 4)) \
-    _(IF_EGT_CONST_U8, s(1, 2, 2, 4)) \
+    _(IF_LT_CONST_U8, s(1, 2, 1, 4)) \
+    _(IF_ELT_CONST_U8, s(1, 2, 1, 4)) \
+    _(IF_GT_CONST_U8, s(1, 2, 1, 4)) \
+    _(IF_EGT_CONST_U8, s(1, 2, 1, 4)) \
     \
     _(IF_LT_U16, s(1, 2, 2, 4)) \
     _(IF_ELT_U16, s(1, 2, 2, 4)) \
@@ -177,39 +181,39 @@
     \
     _(IF_LT_U32, s(1, 2, 2, 4)) \
     _(IF_ELT_U32, s(1, 2, 2, 4)) \
-    _(IF_LT_CONST_U32, s(1, 2, 2, 4)) \
-    _(IF_ELT_CONST_U32, s(1, 2, 2, 4)) \
-    _(IF_GT_CONST_U32, s(1, 2, 2, 4)) \
-    _(IF_EGT_CONST_U32, s(1, 2, 2, 4)) \
+    _(IF_LT_CONST_U32, s(1, 2, 4, 4)) \
+    _(IF_ELT_CONST_U32, s(1, 2, 4, 4)) \
+    _(IF_GT_CONST_U32, s(1, 2, 4, 4)) \
+    _(IF_EGT_CONST_U32, s(1, 2, 4, 4)) \
     \
     _(IF_LT_U64, s(1, 2, 2, 4)) \
     _(IF_ELT_U64, s(1, 2, 2, 4)) \
-    _(IF_LT_CONST_U64, s(1, 2, 2, 4)) \
-    _(IF_ELT_CONST_U64, s(1, 2, 2, 4)) \
-    _(IF_GT_CONST_U64, s(1, 2, 2, 4)) \
-    _(IF_EGT_CONST_U64, s(1, 2, 2, 4)) \
+    _(IF_LT_CONST_U64, s(1, 2, 8, 4)) \
+    _(IF_ELT_CONST_U64, s(1, 2, 8, 4)) \
+    _(IF_GT_CONST_U64, s(1, 2, 8, 4)) \
+    _(IF_EGT_CONST_U64, s(1, 2, 8, 4)) \
     \
     _(IF_EQ_FLOAT, s(1, 2, 2, 4)) \
     _(IF_NEQ_FLOAT, s(1, 2, 2, 4)) \
     _(IF_LT_FLOAT, s(1, 2, 2, 4)) \
     _(IF_ELT_FLOAT, s(1, 2, 2, 4)) \
-    _(IF_EQ_CONST_FLOAT, s(1, 2, 2, 4)) \
-    _(IF_NEQ_CONST_FLOAT, s(1, 2, 2, 4)) \
-    _(IF_LT_CONST_FLOAT, s(1, 2, 2, 4)) \
-    _(IF_ELT_CONST_FLOAT, s(1, 2, 2, 4)) \
-    _(IF_GT_CONST_FLOAT, s(1, 2, 2, 4)) \
-    _(IF_EGT_CONST_FLOAT, s(1, 2, 2, 4)) \
+    _(IF_EQ_CONST_FLOAT, s(1, 2, 4, 4)) \
+    _(IF_NEQ_CONST_FLOAT, s(1, 2, 4, 4)) \
+    _(IF_LT_CONST_FLOAT, s(1, 2, 4, 4)) \
+    _(IF_ELT_CONST_FLOAT, s(1, 2, 4, 4)) \
+    _(IF_GT_CONST_FLOAT, s(1, 2, 4, 4)) \
+    _(IF_EGT_CONST_FLOAT, s(1, 2, 4, 4)) \
     \
     _(IF_EQ_DOUBLE, s(1, 2, 2, 4)) \
     _(IF_NEQ_DOUBLE, s(1, 2, 2, 4)) \
     _(IF_LT_DOUBLE, s(1, 2, 2, 4)) \
     _(IF_ELT_DOUBLE, s(1, 2, 2, 4)) \
-    _(IF_EQ_CONST_DOUBLE, s(1, 2, 2, 4)) \
-    _(IF_NEQ_CONST_DOUBLE, s(1, 2, 2, 4)) \
-    _(IF_LT_CONST_DOUBLE, s(1, 2, 2, 4)) \
-    _(IF_ELT_CONST_DOUBLE, s(1, 2, 2, 4)) \
-    _(IF_GT_CONST_DOUBLE, s(1, 2, 2, 4)) \
-    _(IF_EGT_CONST_DOUBLE, s(1, 2, 2, 4)) \
+    _(IF_EQ_CONST_DOUBLE, s(1, 2, 8, 4)) \
+    _(IF_NEQ_CONST_DOUBLE, s(1, 2, 8, 4)) \
+    _(IF_LT_CONST_DOUBLE, s(1, 2, 8, 4)) \
+    _(IF_ELT_CONST_DOUBLE, s(1, 2, 8, 4)) \
+    _(IF_GT_CONST_DOUBLE, s(1, 2, 8, 4)) \
+    _(IF_EGT_CONST_DOUBLE, s(1, 2, 8, 4)) \
 	\
     _(GOTO, s(1, 4)) \
     \
@@ -218,6 +222,7 @@
 	_(ADD_SP, s(1, 2)) \
     _(CALL, s(1, 4, 2, 2)) \
     _(RET, s(1)) \
+    _(STORE_RET, s(1, 2, 2)) \
     \
     _(CALL_NATIVE, s(1, 2, 2, 2, 2, 2)) \
     \
@@ -308,7 +313,7 @@ namespace vm {
                     case BinOp::DIV: return is_const ? Instruction::DIV_CONST_I8 : Instruction::DIV_I8;
                     case BinOp::MOD: return is_const ? Instruction::MOD_CONST_I8 : Instruction::MOD_I8;
 					case BinOp::EQ: return is_const ? Instruction::IF_EQ_CONST_I8 : Instruction::IF_EQ_I8;
-					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_I8 : Instruction::IF_EQ_I8;
+					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_I8 : Instruction::IF_NEQ_I8;
 					case BinOp::GT: return is_const ? Instruction::IF_GT_CONST_I8 : Instruction::ERR;
 					case BinOp::LT: return is_const ? Instruction::IF_LT_CONST_I8 : Instruction::IF_LT_I8;
 					case BinOp::GE: return is_const ? Instruction::IF_EGT_CONST_I8 : Instruction::ERR;
@@ -329,7 +334,7 @@ namespace vm {
                     case BinOp::DIV: return is_const ? Instruction::DIV_CONST_I16 : Instruction::DIV_I16;
                     case BinOp::MOD: return is_const ? Instruction::MOD_CONST_I16 : Instruction::MOD_I16;
 					case BinOp::EQ: return is_const ? Instruction::IF_EQ_CONST_I16 : Instruction::IF_EQ_I16;
-					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_I16 : Instruction::IF_EQ_I16;
+					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_I16 : Instruction::IF_NEQ_I16;
 					case BinOp::GT: return is_const ? Instruction::IF_GT_CONST_I16 : Instruction::ERR;
 					case BinOp::LT: return is_const ? Instruction::IF_LT_CONST_I16 : Instruction::IF_LT_I16;
 					case BinOp::GE: return is_const ? Instruction::IF_EGT_CONST_I16 : Instruction::ERR;
@@ -350,7 +355,7 @@ namespace vm {
                     case BinOp::DIV: return is_const ? Instruction::DIV_CONST_I32 : Instruction::DIV_I32;
                     case BinOp::MOD: return is_const ? Instruction::MOD_CONST_I32 : Instruction::MOD_I32;
 					case BinOp::EQ: return is_const ? Instruction::IF_EQ_CONST_I32 : Instruction::IF_EQ_I32;
-					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_I32 : Instruction::IF_EQ_I32;
+					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_I32 : Instruction::IF_NEQ_I32;
 					case BinOp::GT: return is_const ? Instruction::IF_GT_CONST_I32 : Instruction::ERR;
 					case BinOp::LT: return is_const ? Instruction::IF_LT_CONST_I32 : Instruction::IF_LT_I32;
 					case BinOp::GE: return is_const ? Instruction::IF_EGT_CONST_I32 : Instruction::ERR;
@@ -371,7 +376,7 @@ namespace vm {
                     case BinOp::DIV: return is_const ? Instruction::DIV_CONST_I64 : Instruction::DIV_I64;
                     case BinOp::MOD: return is_const ? Instruction::MOD_CONST_I64 : Instruction::MOD_I64;
 					case BinOp::EQ: return is_const ? Instruction::IF_EQ_CONST_I64 : Instruction::IF_EQ_I64;
-					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_I64 : Instruction::IF_EQ_I64;
+					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_I64 : Instruction::IF_NEQ_I64;
 					case BinOp::GT: return is_const ? Instruction::IF_GT_CONST_I64 : Instruction::ERR;
 					case BinOp::LT: return is_const ? Instruction::IF_LT_CONST_I64 : Instruction::IF_LT_I64;
 					case BinOp::GE: return is_const ? Instruction::IF_EGT_CONST_I64 : Instruction::ERR;
@@ -386,7 +391,7 @@ namespace vm {
                     case BinOp::DIV: return is_const ? Instruction::DIV_CONST_U64 : Instruction::DIV_U64;
                     case BinOp::MOD: return is_const ? Instruction::MOD_CONST_I64 : Instruction::MOD_I64;
 					case BinOp::EQ: return is_const ? Instruction::IF_EQ_CONST_I64 : Instruction::IF_EQ_I64;
-					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_I64 : Instruction::IF_EQ_I64;
+					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_I64 : Instruction::IF_NEQ_I64;
 					case BinOp::GT: return is_const ? Instruction::IF_GT_CONST_U64 : Instruction::ERR;
 					case BinOp::LT: return is_const ? Instruction::IF_LT_CONST_U64 : Instruction::IF_LT_U64;
 					case BinOp::GE: return is_const ? Instruction::IF_EGT_CONST_U64 : Instruction::ERR;
@@ -402,7 +407,7 @@ namespace vm {
                     case BinOp::DIV: return is_const ? Instruction::DIV_CONST_FLOAT : Instruction::DIV_FLOAT;
                     // No MOD for float
 					case BinOp::EQ: return is_const ? Instruction::IF_EQ_CONST_FLOAT : Instruction::IF_EQ_FLOAT;
-					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_FLOAT : Instruction::IF_EQ_FLOAT;
+					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_FLOAT : Instruction::IF_NEQ_FLOAT;
 					case BinOp::GT: return is_const ? Instruction::IF_GT_CONST_FLOAT : Instruction::ERR;
 					case BinOp::LT: return is_const ? Instruction::IF_LT_CONST_FLOAT : Instruction::IF_LT_FLOAT;
 					case BinOp::GE: return is_const ? Instruction::IF_EGT_CONST_FLOAT : Instruction::ERR;
@@ -417,7 +422,7 @@ namespace vm {
                     case BinOp::DIV: return is_const ? Instruction::DIV_CONST_DOUBLE : Instruction::DIV_DOUBLE;
                     // No MOD for double
 					case BinOp::EQ: return is_const ? Instruction::IF_EQ_CONST_DOUBLE : Instruction::IF_EQ_DOUBLE;
-					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_DOUBLE : Instruction::IF_EQ_DOUBLE;
+					case BinOp::NEQ: return is_const ? Instruction::IF_NEQ_CONST_DOUBLE : Instruction::IF_NEQ_DOUBLE;
 					case BinOp::GT: return is_const ? Instruction::IF_GT_CONST_DOUBLE : Instruction::ERR;
 					case BinOp::LT: return is_const ? Instruction::IF_LT_CONST_DOUBLE : Instruction::IF_LT_DOUBLE;
 					case BinOp::GE: return is_const ? Instruction::IF_EGT_CONST_DOUBLE : Instruction::ERR;

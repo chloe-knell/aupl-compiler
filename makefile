@@ -1,9 +1,23 @@
 # ============================================================================
 # AUPL Build System
-# Reproduces the shell script behavior exactly
+#
+#   make                     build the compiler (build/cmp/aupl)
+#   make vm                  build the VM (build/vm/aupl-vm)
+#   make lib                 build the native library tests (build/lib/auplib)
+#   make shaders             compile every shader in shaders/ to .spv
+#   make run PROJECT=pong    compile examples/pong to C++, build and run it
+#   make run-vm PROJECT=pong compile examples/pong to bytecode and run it in the VM
+#   make clean               remove build/ and every examples/*/build/
+#
+# Variables: PROJECT (default terminal_rpg), CXX, OPT, DEBUG, THIRDPARTY, -j N.
+# Header dependencies are tracked, so editing a .hpp rebuilds what includes it.
 # ============================================================================
 
-CXX := g++
+CXX        ?= g++
+OPT        ?= -O3 -flto=auto
+DEBUG      ?= -g3
+THIRDPARTY ?= thirdparty
+PROJECT    ?= terminal_rpg
 
 WARNINGS := \
 	-Wall \
@@ -16,12 +30,10 @@ WARNINGS := \
 	-Wduplicated-cond \
 	-Wlogical-op \
 	-Wunused-result \
-	-Wunused-value
+	-Wunused-value \
+	-Wunused-function
 
 BLACKLISTED_WARNINGS :=
-
-COMMON_FLAGS := -std=c++23 -O3
-LINK_FLAGS := -O3 -march=native -ffunction-sections -Wl,--gc-sections
 
 LIBS := \
 	-lncurses \
@@ -35,143 +47,138 @@ LIBS := \
 	-lXi \
 	-lSDL2
 
-# ============================================================================
-# Source Discovery
-# ============================================================================
-
-INCLUDE_DIRS := $(shell find . -type f \( -name '*.h' -o -name '*.hpp' \) -exec dirname {} \; | sort -u)
-INCLUDE_FLAGS := $(addprefix -I,$(INCLUDE_DIRS))
-
-CPP_FILES_CMP := $(shell find . -name '*.cpp' ! -name 'output.cpp')
-
-CPP_FILES_VM := $(shell find ./vm -name '*.cpp') main.cpp
-
-CPP_FILES_CPP_BASE := $(shell find ./vm -name '*.cpp')
-
-PROJECT ?= terminal_rpg
-
-GENERATED_CPP := examples/$(PROJECT)/build/cpp/output.cpp
-CPP_FILES_CPP := $(CPP_FILES_CPP_BASE) $(GENERATED_CPP)
+ifeq ($(wildcard $(THIRDPARTY)/stb/stb_image.h),)
+ifeq ($(filter clean,$(MAKECMDGOALS)),)
+$(error $(THIRDPARTY)/stb is empty: run 'git submodule update --init' (or pass THIRDPARTY=<dir with stb/>))
+endif
+endif
 
 # ============================================================================
-# Object Files
+# Sources
 # ============================================================================
 
-CMP_OBJECTS := $(patsubst %.cpp,build/cmp/%.o,$(CPP_FILES_CMP))
+# every directory holding a header, outside build output and third-party code
+INCLUDE_DIRS := $(shell find . \( -path ./thirdparty -o -path ./build -o -path ./examples \
+	-o -path ./.git -o -path ./.claude \) -prune -o -type f \( -name '*.h' -o -name '*.hpp' \) \
+	-printf '%h\n' | sort -u)
 
-VM_OBJECTS := $(patsubst %.cpp,build/vm/%.o,$(CPP_FILES_VM))
+CPPFLAGS := -isystem $(THIRDPARTY) $(addprefix -I,$(INCLUDE_DIRS)) -MMD -MP
+CXXFLAGS := -std=c++23 $(OPT) $(DEBUG)
+LDFLAGS  := $(OPT) -Wl,--gc-sections
 
-CPP_OBJECTS := \
-	$(foreach f,$(CPP_FILES_CPP),\
-		examples/$(PROJECT)/build/cpp/$(notdir $(basename $(f))).o)
+LIB_SRC := $(shell find vm/native -name '*.cpp') lib_main.cpp
+VM_LIB  := $(shell find vm -name '*.cpp')
+VM_SRC  := $(VM_LIB) vm_main.cpp
+CMP_SRC := $(shell find compiler -name '*.cpp') $(VM_LIB) cmp_main.cpp
+
+LIB_OBJ := $(patsubst %.cpp,build/lib/%.o,$(LIB_SRC))
+VM_OBJ  := $(patsubst %.cpp,build/vm/%.o,$(VM_SRC))
+CMP_OBJ := $(patsubst %.cpp,build/cmp/%.o,$(CMP_SRC))
+
+COMPILER := build/cmp/aupl
+VM       := build/vm/aupl-vm
+LIBTEST  := build/lib/auplib
+
+SHADERS     := $(filter-out %.spv,$(wildcard shaders/*))
+SHADERS_SPV := $(addsuffix .spv,$(SHADERS))
+
+# generated program for PROJECT
+PROJECT_DIR := examples/$(PROJECT)
+PROJECT_SRC := $(shell find $(PROJECT_DIR) -name '*.aupl' 2>/dev/null)
+GEN_DIR     := $(PROJECT_DIR)/build
+GEN_CPP     := $(GEN_DIR)/cpp/output.cpp
+GEN_OBJ     := $(GEN_DIR)/cpp/output.o
+GEN_EXE     := $(GEN_DIR)/cpp/aupl
+GEN_BC      := $(GEN_DIR)/$(PROJECT).aubc
 
 # ============================================================================
-# Default Target
+# Targets
 # ============================================================================
 
-.PHONY: all
+.PHONY: all compiler cmp vm lib shaders cpp bytecode run run-vm build-all clean rebuild
+
 all: compiler
 
+compiler cmp: $(COMPILER)
+vm: $(VM)
+lib: $(LIBTEST)
+shaders: $(SHADERS_SPV)
+cpp: $(GEN_EXE)
+bytecode: $(GEN_BC)
+
+build-all: compiler vm lib
+
+run: $(GEN_EXE) shaders
+	./$(GEN_EXE)
+
+run-vm: $(VM) $(GEN_BC) shaders
+	./$(VM) $(GEN_BC)
+
+clean:
+	rm -rf build examples/*/build
+
+rebuild: clean
+	$(MAKE) build-all
+
 # ============================================================================
-# Compiler (Parser)
+# Linking
 # ============================================================================
 
-.PHONY: compiler
-compiler: build/cmp/aupl
+$(COMPILER): $(CMP_OBJ)
+	@printf '\033[34m[LINK]\033[0m compiler\n'
+	$(CXX) $(LDFLAGS) $^ -o $@ $(LIBS)
 
-build/cmp/aupl: $(CMP_OBJECTS)
-	@echo -e "\e[34m[BUILD]\e[0m Linking Parser..."
-	$(CXX) $(LINK_FLAGS) $^ -o $@ $(LIBS)
+$(VM): $(VM_OBJ)
+	@printf '\033[34m[LINK]\033[0m vm\n'
+	$(CXX) $(LDFLAGS) $^ -o $@ $(LIBS)
+
+$(LIBTEST): $(LIB_OBJ)
+	@printf '\033[34m[LINK]\033[0m lib\n'
+	$(CXX) $(LDFLAGS) $^ -o $@ $(LIBS)
+
+# the generated program reuses the VM's objects (same -DVM_ONLY flags) minus its main
+$(GEN_EXE): $(filter-out build/vm/vm_main.o,$(VM_OBJ)) $(GEN_OBJ)
+	@printf '\033[34m[LINK]\033[0m $(PROJECT) (C++)\n'
+	$(CXX) $(LDFLAGS) $^ -o $@ $(LIBS)
+	@printf '\033[36m[BUILT]\033[0m $@\n'
+
+# ============================================================================
+# Compiling
+# ============================================================================
 
 build/cmp/%.o: %.cpp
-	@mkdir -p $(dir $@)
-	@echo "Compiling $<"
-	$(CXX) -c $(COMMON_FLAGS) \
-		-DCOMPILER \
-		$(WARNINGS) \
-		$(BLACKLISTED_WARNINGS) \
-		$(INCLUDE_FLAGS) \
-		-o $@ $<
-
-# ============================================================================
-# VM
-# ============================================================================
-
-.PHONY: vm
-vm: build/vm/aupl
-
-build/vm/aupl: $(VM_OBJECTS)
-	@echo -e "\e[34m[BUILD]\e[0m Linking VM..."
-	$(CXX) $(LINK_FLAGS) $^ -o $@ $(LIBS)
+	@mkdir -p $(@D)
+	$(CXX) -c $(CXXFLAGS) $(CPPFLAGS) -DCOMPILER $(WARNINGS) $(BLACKLISTED_WARNINGS) $< -o $@
 
 build/vm/%.o: %.cpp
-	@mkdir -p $(dir $@)
-	@echo "Compiling $<"
-	$(CXX) -c $(COMMON_FLAGS) \
-		-DVM_ONLY \
-		$(WARNINGS) \
-		$(BLACKLISTED_WARNINGS) \
-		$(INCLUDE_FLAGS) \
-		-o $@ $<
+	@mkdir -p $(@D)
+	$(CXX) -c $(CXXFLAGS) $(CPPFLAGS) -DVM_ONLY $(WARNINGS) $(BLACKLISTED_WARNINGS) $< -o $@
+
+build/lib/%.o: %.cpp
+	@mkdir -p $(@D)
+	$(CXX) -c $(CXXFLAGS) $(CPPFLAGS) $(WARNINGS) $(BLACKLISTED_WARNINGS) $< -o $@
+
+$(GEN_OBJ): $(GEN_CPP)
+	$(CXX) -c $(CXXFLAGS) $(CPPFLAGS) -DVM_ONLY -Werror=return-type $< -o $@
 
 # ============================================================================
-# Generated Program
+# AUPL code generation
 # ============================================================================
 
-.PHONY: generated
-generated: shaders generate_cpp examples/$(PROJECT)/build/cpp/aupl
+# -o is a directory for C++ output but a file for bytecode, so these are separate runs
+$(GEN_CPP): $(COMPILER) $(PROJECT_SRC)
+	@test -d $(PROJECT_DIR) || { echo "Project not found: $(PROJECT_DIR)"; exit 1; }
+	@mkdir -p $(@D)
+	@printf '\033[34m[AUPL]\033[0m $(PROJECT) -> C++\n'
+	./$(COMPILER) --gen-no-bc --gen-cpp -o $(GEN_DIR) $(PROJECT_DIR)
 
-shaders:
-	@echo "compiling shaders..."
-	glslc shaders/shader.vert -o shaders/shader.vert.spv
-	glslc shaders/shader.frag -o shaders/shader.frag.spv
+$(GEN_BC): $(COMPILER) $(PROJECT_SRC)
+	@test -d $(PROJECT_DIR) || { echo "Project not found: $(PROJECT_DIR)"; exit 1; }
+	@mkdir -p $(@D)
+	@printf '\033[34m[AUPL]\033[0m $(PROJECT) -> bytecode\n'
+	./$(COMPILER) -o $@ $(PROJECT_DIR)
 
-generate_cpp: build/cmp/aupl
-	@mkdir -p examples/$(PROJECT)/build/cpp
-	@echo -e "\e[34m[RUN]\e[0m ./build/cmp/aupl \e[35msource\e[0m"
-	./build/cmp/aupl -o examples/$(PROJECT)/build/cpp/output examples/$(PROJECT)
+shaders/%.spv: shaders/%
+	glslc $< -o $@
 
-examples/$(PROJECT)/build/cpp/aupl: $(CPP_OBJECTS)
-	@echo -e "\e[34m[BUILD]\e[0m Linking C++ Generated..."
-	$(CXX) $(LINK_FLAGS) $^ -o $@ $(LIBS)
-	@echo -e "\e[34m[BUILD]\e[0m \e[32mDone\e[0m."
-
-examples/$(PROJECT)/build/cpp/%.o:
-	@mkdir -p examples/$(PROJECT)/build/cpp
-	$(eval SRC := $(shell for f in $(CPP_FILES_CPP); do \
-		if [ "$$(basename $$f .cpp)" = "$*" ]; then echo $$f; fi; \
-	done))
-	$(CXX) -c $(COMMON_FLAGS) \
-		-DVM_ONLY \
-		-Wall \
-		-Wextra \
-		-Werror=return-type \
-		$(BLACKLISTED_WARNINGS) \
-		$(INCLUDE_FLAGS) \
-		-o $@ $(SRC)
-
-# ============================================================================
-# Run
-# ============================================================================
-
-.PHONY: run
-run: generated
-	./examples/$(PROJECT)/build/cpp/aupl
-
-# ============================================================================
-# Convenience Targets
-# ============================================================================
-
-.PHONY: build
-build: compiler
-
-.PHONY: build-all
-build-all: compiler vm generated
-
-.PHONY: clean
-clean:
-	rm -rf build
-	rm -rf examples/$(PROJECT)/build
-
-.PHONY: rebuild
-rebuild: clean build-all
+-include $(LIB_OBJ:.o=.d) $(VM_OBJ:.o=.d) $(CMP_OBJ:.o=.d) $(GEN_OBJ:.o=.d)

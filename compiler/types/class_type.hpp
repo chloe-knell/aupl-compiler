@@ -17,7 +17,7 @@ struct ClassType final : public Type {
 	ClassType(const vm::ClassBind& class_bind);
 
     std::string to_string() const override;
-    size_t get_size() const override { return 256; };
+    size_t get_size() const override;
 
 	KIND get_kind() const override { return CLASS; };
 

@@ -1,5 +1,6 @@
 #include "binary_op_expression.hpp"
 #include "type.hpp"
+#include "primitive_type.hpp"
 #include "text_color.hpp"
 
 namespace cmp {
@@ -17,13 +18,18 @@ std::vector<ExprPtr*> BinaryExpression::get_expressions() {
 }
 
 TypePtr BinaryExpression::get_type() const {
-    TypePtr left_type = left->get_type();
-    TypePtr right_type = right->get_type();
-
-    if (left_type == right_type) {
-        return left_type;
-    } else {
-        return left_type; // TODO
+    switch (op) {
+        case OPERATOR::EQ:
+        case OPERATOR::NEQ:
+        case OPERATOR::GT:
+        case OPERATOR::LT:
+        case OPERATOR::GE:
+        case OPERATOR::LE:
+        case OPERATOR::AND:
+        case OPERATOR::OR:
+            return PrimitiveType::TYPE_BOOL;
+        default:
+            return PrimitiveType::common_type(left->get_type(), right->get_type());
     }
 }
 

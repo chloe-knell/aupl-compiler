@@ -133,21 +133,26 @@ MethodFunc bind_constructor() {
     using Traits = ConstructorTraits<Constructor>;
     using ClassType = typename Traits::ClassType;
     using ArgTuple = typename Traits::ArgTuple;
-    using ArgStorage = typename ArgStorageTuple<ArgTuple>::type;
+    // pointers into the packed argument block (like bind_method): arguments are read in
+    // place, never copied bytewise (String etc. are not trivially copyable)
+    using ArgStorage = typename ArgPtrTupleHelper<ArgTuple>::type;
 
     return [](Value* args, void* raw_obj, void*) {
         ArgStorage arg_storage;
 
         auto pop_any = [&](auto& slot) {
-            get_from_array(args, &slot, sizeof(slot));
+            using Obj = std::remove_pointer_t<std::decay_t<decltype(slot)>>;
+
+            slot = reinterpret_cast<Obj*>(args);
+            args += sizeof(Obj);
         };
 
         std::apply([&](auto&... unpacked) {
             (pop_any(unpacked), ...);
         }, arg_storage);
 
-        std::apply([&](auto&&... unpacked) {
-            new (raw_obj) ClassType(std::forward<decltype(unpacked)>(unpacked)...);
+        std::apply([&](auto*... unpacked) {
+            new (raw_obj) ClassType(*unpacked...);
         }, arg_storage);
     };
 }
