@@ -1,40 +1,6 @@
 #include "class_registrator.hpp"
 
-#include "object.hpp"
-#include "string.hpp"
-#include "shared.hpp"
-#include "list.hpp"
-
-#ifndef MINIMAL_VM
-// utils
-#include "console.hpp"
-#include "math.hpp"
-#include "time.hpp"
-#include "input.hpp"
-
-// trivials
-#include "vec2.hpp"
-#include "color.hpp"
-
-// objects
-#include "file.hpp"
-#include "window.hpp"
-#include "viewport.hpp"
-#include "scene.hpp"
-#include "renderer.hpp"
-
-// ref-counted
-#include "ref_counted.hpp"
-#include "image.hpp"
-#include "texture.hpp"
-#include "image_texture.hpp"
-
-// nodes
-#include "node.hpp"
-#include "color_rect.hpp"
-#include "curve_2d.hpp"
-#include "sprite_2d.hpp"
-#endif
+#include "auplib.hpp"
 
 void register_shared_to_db(vm::ClassDB& db) {
 	using auplib::Shared;
