@@ -89,7 +89,7 @@ GEN_DIR     := $(PROJECT_DIR)/build
 GEN_CPP     := $(GEN_DIR)/cpp/output.cpp
 GEN_OBJ     := $(GEN_DIR)/cpp/output.o
 GEN_EXE     := $(GEN_DIR)/cpp/aupl
-GEN_BC      := $(GEN_DIR)/$(PROJECT).aubc
+GEN_BC      := $(GEN_DIR)/$(PROJECT).auplc
 
 # ============================================================================
 # Targets
@@ -165,7 +165,8 @@ $(GEN_OBJ): $(GEN_CPP)
 # AUPL code generation
 # ============================================================================
 
-# -o is a directory for C++ output but a file for bytecode, so these are separate runs
+# -o is a directory for C++ output but a file stem for bytecode (the compiler appends
+# .auplc), so these are separate runs
 $(GEN_CPP): $(COMPILER) $(PROJECT_SRC)
 	@test -d $(PROJECT_DIR) || { echo "Project not found: $(PROJECT_DIR)"; exit 1; }
 	@mkdir -p $(@D)
@@ -176,7 +177,7 @@ $(GEN_BC): $(COMPILER) $(PROJECT_SRC)
 	@test -d $(PROJECT_DIR) || { echo "Project not found: $(PROJECT_DIR)"; exit 1; }
 	@mkdir -p $(@D)
 	@printf '\033[34m[AUPL]\033[0m $(PROJECT) -> bytecode\n'
-	./$(COMPILER) -o $@ $(PROJECT_DIR)
+	./$(COMPILER) -o $(basename $@) $(PROJECT_DIR)
 
 shaders/%.spv: shaders/%
 	glslc $< -o $@
